@@ -35,8 +35,38 @@ let name='';let route='';let i=0;
 const cast=[['Ren','Dog-human hybrid','Playful, fiery, and energetic.','ren','🐕'],['Yang','Wolf-human hybrid','Quiet, observant, and understated.','yang','🐺'],['Karasu','Raven-human hybrid','Flirtatious, charming, and playful.','karasu','🐦‍⬛'],['Mizuki','Crane-human hybrid','Composed, gentle, and attentive.','mizuki','🪽']];
 function art(s){return '<div class="art"><span>'+s+'</span></div>'}
 function page(ch,place,kicker,body,btn,fn){chapter.textContent=ch;status.textContent=ch;el.innerHTML=art(place)+'<div class="panel"><div class="kicker">'+kicker+'</div>'+body+(btn?'<div class="row" style="margin-top:18px"><button class="primary" id="next">'+btn+'</button></div>':'')+'</div>';if(btn)document.getElementById('next').onclick=fn}
+
+let audioCtx=null,musicTimer=null,musicOn=false,musicStep=0,masterGain=null;
+const musicToggle=document.getElementById('musicToggle');
+function playTone(freq,start,duration,volume,type='sine'){
+ const osc=audioCtx.createOscillator(),gain=audioCtx.createGain();
+ osc.type=type;osc.frequency.setValueAtTime(freq,start);
+ gain.gain.setValueAtTime(0,start);gain.gain.linearRampToValueAtTime(volume,start+.08);
+ gain.gain.exponentialRampToValueAtTime(.0001,start+duration);
+ osc.connect(gain);gain.connect(masterGain);osc.start(start);osc.stop(start+duration+.03);
+}
+function musicTick(){
+ if(!audioCtx||!masterGain)return;
+ const now=audioCtx.currentTime,seq=[261.63,329.63,392,329.63,293.66,349.23,440,349.23,220,261.63,329.63,392,246.94,293.66,369.99,440];
+ const f=seq[musicStep%seq.length];playTone(f,now,.82,.055,'triangle');
+ if(musicStep%4===0){playTone(f/2,now,2.4,.026,'sine');playTone(f*1.5,now+.04,1.5,.012,'sine')}
+ if(musicStep%8===7)playTone(f*2,now+.12,.5,.012,'sine');musicStep++;
+}
+async function startMusic(){
+ const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
+ if(!audioCtx){audioCtx=new AC();masterGain=audioCtx.createGain();masterGain.gain.value=.34;masterGain.connect(audioCtx.destination)}
+ await audioCtx.resume();if(musicOn)return;musicOn=true;musicTick();musicTimer=setInterval(musicTick,620);
+ musicToggle.textContent='♫ Music: On';musicToggle.classList.add('on');
+}
+function stopMusic(){
+ musicOn=false;if(musicTimer){clearInterval(musicTimer);musicTimer=null}
+ if(masterGain)masterGain.gain.setTargetAtTime(.0001,audioCtx.currentTime,.08);
+ musicToggle.textContent='♫ Music: Off';musicToggle.classList.remove('on');
+}
+musicToggle.addEventListener('click',()=>{if(musicOn)stopMusic();else{if(masterGain)masterGain.gain.setTargetAtTime(.34,audioCtx.currentTime,.12);startMusic()}});
+
 function title(){page('Opening Prologue','A new beginning','A BL visual novel','<h1>A Pup\'s Guide<br>to Falling in Love</h1><p>A new neighborhood. Four unfamiliar faces. One very human newcomer.</p><p class="narr">Begin your story in a neighborhood where animal-human hybrids are part of everyday life.</p>','New Game',enterName)}
-function enterName(){page('New Game','Player introduction','Before we begin','<h2>What should we call you?</h2><p>Your name will be used throughout the story.</p><input id="nm" maxlength="24" placeholder="Enter your name">','Continue',()=>{name=document.getElementById('nm').value.trim();if(!name){document.getElementById('nm').focus();return}shared()})}
+function enterName(){startMusic();page('New Game','Player introduction','Before we begin','<h2>What should we call you?</h2><p>Your name will be used throughout the story.</p><input id="nm" maxlength="24" placeholder="Enter your name">','Continue',()=>{name=document.getElementById('nm').value.trim();if(!name){document.getElementById('nm').focus();return}shared()})}
 const intro=[
 ['Residential street — Afternoon','Moving somewhere new is supposed to be exciting. At least, that is what people kept telling you. A fresh start. A new neighborhood. New faces.'],
 ['Residential street — Afternoon','There is just one little problem: you are moving into a neighborhood where practically everyone has animal ears, tails, wings, or some other hybrid trait.'],
