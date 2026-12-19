@@ -121,6 +121,22 @@ input{padding:14px;border:1px solid var(--line);border-radius:12px;font:16px Ari
  .dialogue-flourish{left:13px;bottom:9px;font-size:22px}
 }
 
+
+/* Character-specific dialogue palettes */
+.dialogue-panel{--panel-a:rgba(58,24,47,.93);--panel-b:rgba(75,31,58,.89);--panel-border:#e89bb5;--panel-inner:rgba(255,190,211,.42);--panel-flourish:rgba(255,190,211,.38);--tag-a:#51253f;--tag-b:#3d2039;--tag-text:#fff0f5;--paw:#f1a9c2;--choice-border:rgba(244,174,198,.58)}
+.dialogue-panel.theme-ren{--panel-a:rgba(63,25,43,.95);--panel-b:rgba(112,43,65,.91);--panel-border:#bd7188;--panel-inner:rgba(245,178,193,.43);--panel-flourish:rgba(244,177,195,.4);--tag-a:#71364b;--tag-b:#482638;--paw:#e5a0b4;--choice-border:rgba(224,151,172,.65)}
+.dialogue-panel.theme-yang{--panel-a:rgba(30,48,73,.95);--panel-b:rgba(55,79,111,.92);--panel-border:#9db5d7;--panel-inner:rgba(190,211,240,.42);--panel-flourish:rgba(184,207,237,.4);--tag-a:#526d91;--tag-b:#293e5c;--paw:#c1d5f1;--choice-border:rgba(173,199,233,.65)}
+.dialogue-panel.theme-karasu{--panel-a:rgba(43,29,66,.96);--panel-b:rgba(75,49,104,.92);--panel-border:#b69bd5;--panel-inner:rgba(213,190,239,.4);--panel-flourish:rgba(206,182,235,.4);--tag-a:#694c8c;--tag-b:#3b2a59;--paw:#d0b4ef;--choice-border:rgba(190,160,225,.65)}
+.dialogue-panel.theme-mizuki{--panel-a:rgba(91,48,68,.94);--panel-b:rgba(139,77,102,.91);--panel-border:#f0b9cf;--panel-inner:rgba(255,220,234,.46);--panel-flourish:rgba(255,216,232,.43);--tag-a:#b77b98;--tag-b:#80506c;--paw:#ffe0ec;--choice-border:rgba(245,190,213,.7)}
+.dialogue-panel{background:linear-gradient(135deg,var(--panel-a),var(--panel-b));border-color:var(--panel-border);box-shadow:0 12px 42px rgba(20,8,22,.38),inset 0 0 0 3px var(--panel-inner),inset 0 0 32px rgba(225,130,164,.08)}
+.dialogue-panel:before{border-color:var(--panel-inner)}
+.dialogue-panel:after{color:var(--panel-flourish)}
+.dialogue-panel .speaker-tag{background:linear-gradient(110deg,var(--tag-a),var(--tag-b));border-color:var(--panel-border);color:var(--tag-text)}
+.dialogue-panel .speaker-paw,.dialogue-panel .dialogue-flourish{color:var(--paw)}
+.dialogue-panel .dialogue-copy .choices button{border-color:var(--choice-border)}
+.dialogue-panel .dialogue-copy .choices button:hover{background:var(--panel-inner)}
+.dialogue-panel .dialogue-next{color:var(--tag-text)}
+
 </style></head>
 <body><main><header><b>A Pup's Guide · Visual Novel</b><div class="row" style="gap:7px;flex-wrap:nowrap"><button id="musicToggle" class="music-toggle" type="button">♫ Music: Off</button><button id="fullscreenToggle" class="fullscreen-toggle" type="button" title="Enter fullscreen">⛶ Fullscreen</button></div></header><section id="screen"></section><footer><span>Opening prototype</span><span id="status">Title screen</span></footer></main>
 <script>
@@ -129,7 +145,7 @@ let name='';let route='';let i=0;
 const cast=[['Ren','Dog-human hybrid','Playful, fiery, and energetic.','ren','🐕'],['Yang','Wolf-human hybrid','Quiet, observant, and understated.','yang','🐺'],['Karasu','Raven-human hybrid','Flirtatious, charming, and playful.','karasu','🐦‍⬛'],['Mizuki','Crane-human hybrid','Composed, gentle, and attentive.','mizuki','🪽']];
 function art(s){const scene=/park/i.test(s)?'park':/apartment/i.test(s)?'apartment':/café|cafe|companion|new beginning|player introduction/i.test(s)?'cafe':'neighborhood';return '<div class="art '+scene+'"></div>'}
 const spriteFiles={Ren:'assets/VN-Ren-Charactermodel.png',Yang:'assets/VN-Yang-Charactermodel.png',Karasu:'assets/VN-karasu-charactermodel.png',Mizuki:'assets/VN-Mizuki-Charactermodel.png'};
-function page(ch,place,kicker,body,btn,fn,speaker=null){status.textContent=ch;const sprite=speaker&&spriteFiles[speaker]?'<img class="character-sprite" src="'+spriteFiles[speaker]+'" alt="'+speaker+'" draggable="false">':'';const speakerLabel=speaker||kicker||'Narration';el.innerHTML=art(place)+sprite+'<section class="panel dialogue-panel"><div class="speaker-tag"><span class="speaker-paw">🐾</span><span>'+speakerLabel+'</span></div><div class="dialogue-copy">'+body+'</div><span class="dialogue-flourish">✿</span>'+(btn?'<div class="dialogue-next-wrap"><button class="dialogue-next" id="next" aria-label="'+btn+'">⌄</button></div>':'')+'</section>';if(btn)document.getElementById('next').onclick=fn}
+function page(ch,place,kicker,body,btn,fn,speaker=null){status.textContent=ch;const sprite=speaker&&spriteFiles[speaker]?'<img class="character-sprite" src="'+spriteFiles[speaker]+'" alt="'+speaker+'" draggable="false">':'';const speakerLabel=speaker||kicker||'Narration';const theme=speaker? speaker.toLowerCase():'narration';el.innerHTML=art(place)+sprite+'<section class="panel dialogue-panel theme-'+theme+'"><div class="speaker-tag"><span class="speaker-paw">🐾</span><span>'+speakerLabel+'</span></div><div class="dialogue-copy">'+body+'</div><span class="dialogue-flourish">✿</span>'+(btn?'<div class="dialogue-next-wrap"><button class="dialogue-next" id="next" aria-label="'+btn+'">⌄</button></div>':'')+'</section>';if(btn)document.getElementById('next').onclick=fn}
 
 const fullscreenToggle=document.getElementById('fullscreenToggle');
 fullscreenToggle.addEventListener('click',async()=>{
