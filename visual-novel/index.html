@@ -4,40 +4,61 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>A Pup's Guide — Visual Novel</title>
 <style>
-:root{--ink:#352d38;--muted:#796d7b;--paper:#fffaf8;--line:#eadfe6;--plum:#795b78}
-*{box-sizing:border-box}body{margin:0;background:linear-gradient(140deg,#f4e8ed,#e9e9f3 55%,#e4efed);color:var(--ink);font-family:Georgia,serif;min-height:100vh}
-main{width:min(920px,96vw);margin:24px auto;background:var(--paper);border-radius:22px;overflow:hidden;box-shadow:0 18px 60px #47364a22;min-height:88vh;display:flex;flex-direction:column}
-header,footer{padding:16px 22px;display:flex;justify-content:space-between;gap:12px;font:11px Arial,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--line)}
-header b{color:var(--plum)}footer{border-top:1px solid var(--line);border-bottom:0;margin-top:auto}
-#screen{padding:22px;display:flex;flex-direction:column;gap:16px;flex:1}
-.art{height:230px;border-radius:16px;background:linear-gradient(135deg,#e9dfe9,#dcebe5);display:grid;place-items:end center;overflow:hidden;position:relative;background-size:cover;background-position:center}.art.cafe{background-image:linear-gradient(180deg,#1d142122,#24162166),url('assets/neighborhood-cafe.webp')}.art.cafe:before{content:'';position:absolute;inset:0;background:linear-gradient(0deg,#1b1420a8,transparent 65%);width:auto;height:auto;border-radius:0;top:0;left:0}.art.cafe span{color:#fff8f5;background:#2d1d2bc9;box-shadow:0 5px 22px #140d1c66}
-.art:before{content:"";width:260px;height:260px;border-radius:50%;background:#fff8e9aa;position:absolute;top:-145px;left:-40px}
-.art span{z-index:1;margin:0 0 15px;background:#ffffffbd;border-radius:30px;padding:8px 14px;font:11px Arial,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#68596c}
-.panel{background:#fffdfb;border:1px solid var(--line);border-radius:16px;padding:22px}
-.kicker{font:11px Arial,sans-serif;color:var(--plum);font-weight:bold;letter-spacing:.14em;text-transform:uppercase;margin-bottom:10px}
-h1{font-size:clamp(30px,6vw,48px);line-height:1.1;margin:0 0 12px}h2{font-size:27px;margin:0 0 12px}
-p{font-size:17px;line-height:1.65;margin:9px 0}.narr{font-style:italic;color:#756b78}
-button{cursor:pointer;font:600 14px Arial,sans-serif;border-radius:999px;padding:13px 20px;border:1px solid var(--line);background:white;color:var(--ink)}
-button.primary{background:var(--plum);color:white;border:0}button:hover{filter:brightness(.97)}
- .music-toggle{padding:8px 12px;border:1px solid #9b718e;border-radius:999px;background:#332538;color:#f3dce8;font:600 11px Arial,sans-serif}.music-toggle.on{background:#79516f;color:#fff}
+:root{--ink:#352d38;--muted:#f4e8f0;--paper:#fffaf8;--line:#eadfe6;--plum:#795b78}
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;min-height:100%;overflow:hidden;background:#1d1721;color:var(--ink);font-family:Georgia,serif}
+body{min-height:100dvh}
+main{position:relative;width:100vw;height:100vh;height:100dvh;min-height:100dvh;margin:0;border-radius:0;overflow:hidden;box-shadow:none;background:#211925;display:block}
+#screen{position:absolute;inset:0;padding:0;display:block;overflow:hidden}
+.art{position:absolute;inset:0;width:100%;height:100%;min-height:100%;border-radius:0;overflow:hidden;background:#34283b;background-image:linear-gradient(180deg,#1a14213b,#21162255),url('assets/neighborhood-cafe.webp');background-size:cover;background-position:center center;transform:scale(1.015)}
+.art:before{content:"";position:absolute;inset:0;width:auto;height:auto;border-radius:0;background:linear-gradient(180deg,#120d1b55 0%,transparent 28%,transparent 55%,#130d1bbd 100%);top:0;left:0}
+.art span{position:absolute;z-index:1;left:50%;top:15%;transform:translateX(-50%);margin:0;white-space:nowrap;background:#241827a8;color:#fff4f8;border:1px solid #ffffff44;border-radius:999px;padding:8px 15px;font:10px Arial,sans-serif;letter-spacing:.16em;text-transform:uppercase;box-shadow:0 5px 24px #100b1855}
+.art.cafe{background-image:linear-gradient(180deg,#1d142122,#24162166),url('assets/neighborhood-cafe.webp')}
+.panel{position:absolute;z-index:2;left:50%;bottom:max(28px,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(880px,calc(100vw - 48px));max-height:min(48vh,440px);overflow-y:auto;background:linear-gradient(145deg,#fffaf8f5,#f8edf2f2);border:1px solid #ffffff9c;border-radius:20px;padding:clamp(18px,3vw,30px);box-shadow:0 18px 70px #120b1d88;backdrop-filter:blur(12px)}
+.kicker{font:11px Arial,sans-serif;color:var(--plum);font-weight:bold;letter-spacing:.16em;text-transform:uppercase;margin-bottom:10px}
+h1{font-size:clamp(32px,6vw,58px);line-height:1.05;margin:0 0 12px;color:#4b304b}h2{font-size:clamp(22px,3vw,30px);margin:0 0 12px;color:#4b304b}
+p{font-size:clamp(15px,1.7vw,18px);line-height:1.55;margin:8px 0}.narr{font-style:italic;color:#665a69}
+header,footer{position:absolute;z-index:4;left:0;right:0;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 18px;background:linear-gradient(180deg,#17101dcc,#17101d00);border:0;color:#fff1f7;font:10px Arial,sans-serif;letter-spacing:.12em;text-transform:uppercase}
+header{top:0}header b{color:#ffe2ee}footer{bottom:0;background:linear-gradient(0deg,#17101dcc,#17101d00);padding-top:24px}
+button{cursor:pointer;font:600 14px Arial,sans-serif;border-radius:999px;padding:12px 19px;border:1px solid #d9c8d5;background:#fff;color:#392d3b;transition:transform .16s ease,filter .16s ease}
+button:hover{filter:brightness(.97);transform:translateY(-1px)}
+button.primary{background:#79516f;color:white;border:0}
+.music-toggle,.fullscreen-toggle{padding:8px 12px;border:1px solid #ffffff55;border-radius:999px;background:#302236cc;color:#fff0f6;font:600 11px Arial,sans-serif;letter-spacing:.03em;backdrop-filter:blur(8px)}
+.music-toggle.on{background:#79516f;color:#fff}
 input{padding:14px;border:1px solid var(--line);border-radius:12px;font:16px Arial,sans-serif;width:100%;margin:8px 0 12px}
 .row{display:flex;gap:10px;flex-wrap:wrap}.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
 .card{border:1px solid var(--line);border-radius:15px;overflow:hidden;text-align:left;padding:0;background:white}
-.swatch{height:115px;display:grid;place-items:center;font-size:42px;color:white}
+.swatch{height:100px;display:grid;place-items:center;font-size:42px;color:white}
 .ren{background:linear-gradient(135deg,#572b3a,#b76c71)}.yang{background:linear-gradient(135deg,#596477,#aeb6c9)}.karasu{background:linear-gradient(135deg,#382d50,#8b6397)}.mizuki{background:linear-gradient(135deg,#b5a5c1,#e8cbdc);color:#51435a}
 .cardtext{padding:12px}.cardtext b{font:700 15px Arial}.cardtext small{display:block;color:var(--muted);margin-top:5px;font:12px Arial}
 .choices{display:grid;gap:9px;margin-top:12px}.choices button{text-align:left;border-radius:13px}
-@media(max-width:600px){main{margin:0;width:100%;border-radius:0;min-height:100vh}#screen{padding:14px}.art{height:175px}.panel{padding:17px}.grid{gap:8px}.swatch{height:90px}}
+#screen .panel .row{justify-content:flex-start}
+@media(max-width:650px){
+ header,footer{padding:10px 12px;font-size:9px}header{gap:7px}header b{max-width:34vw;line-height:1.3}#chapter{display:none}
+ .panel{width:calc(100vw - 20px);bottom:max(12px,env(safe-area-inset-bottom));max-height:54vh;padding:16px;border-radius:17px}
+ .art{background-position:center center}.art span{top:12%;font-size:9px}
+ .grid{gap:8px}.swatch{height:75px}
+ button{padding:11px 15px}
+}
+@media(max-height:650px){.panel{max-height:48vh;padding:15px}.panel p{line-height:1.4;margin:5px 0}.art span{top:12%}}
 </style></head>
-<body><main><header><b>A Pup's Guide · Visual Novel</b><span id="chapter">Opening Prologue</span><button id="musicToggle" class="music-toggle" type="button">♫ Music: Off</button></header><section id="screen"></section><footer><span>Opening prototype</span><span id="status">Title screen</span></footer></main>
+<body><main><header><b>A Pup's Guide · Visual Novel</b><span id="chapter">Opening Prologue</span><div class="row" style="gap:7px;flex-wrap:nowrap"><button id="musicToggle" class="music-toggle" type="button">♫ Music: Off</button><button id="fullscreenToggle" class="fullscreen-toggle" type="button" title="Enter fullscreen">⛶ Fullscreen</button></div></header><section id="screen"></section><footer><span>Opening prototype</span><span id="status">Title screen</span></footer></main>
 <script>
 const el=document.getElementById('screen'),status=document.getElementById('status'),chapter=document.getElementById('chapter');
 let name='';let route='';let i=0;
 const cast=[['Ren','Dog-human hybrid','Playful, fiery, and energetic.','ren','🐕'],['Yang','Wolf-human hybrid','Quiet, observant, and understated.','yang','🐺'],['Karasu','Raven-human hybrid','Flirtatious, charming, and playful.','karasu','🐦‍⬛'],['Mizuki','Crane-human hybrid','Composed, gentle, and attentive.','mizuki','🪽']];
-function art(s){const cafe=/café|new beginning|player introduction/i.test(s);return '<div class="art'+(cafe?' cafe':'')+'"><span>'+s+'</span></div>'}
+function art(s){return '<div class="art cafe"><span>'+s+'</span></div>'}
 function page(ch,place,kicker,body,btn,fn){chapter.textContent=ch;status.textContent=ch;el.innerHTML=art(place)+'<div class="panel"><div class="kicker">'+kicker+'</div>'+body+(btn?'<div class="row" style="margin-top:18px"><button class="primary" id="next">'+btn+'</button></div>':'')+'</div>';if(btn)document.getElementById('next').onclick=fn}
 
-let audioCtx=null,musicTimer=null,musicOn=false,musicStep=0,masterGain=null;
+const fullscreenToggle=document.getElementById('fullscreenToggle');
+fullscreenToggle.addEventListener('click',async()=>{
+ try{
+  if(!document.fullscreenElement&&document.documentElement.requestFullscreen){await document.documentElement.requestFullscreen();fullscreenToggle.textContent='⛶ Exit Fullscreen'}
+  else if(document.exitFullscreen){await document.exitFullscreen();fullscreenToggle.textContent='⛶ Fullscreen'}
+ }catch(e){fullscreenToggle.textContent='⛶ Fullscreen'}
+});
+document.addEventListener('fullscreenchange',()=>{fullscreenToggle.textContent=document.fullscreenElement?'⛶ Exit Fullscreen':'⛶ Fullscreen'});
+\nlet audioCtx=null,musicTimer=null,musicOn=false,musicStep=0,masterGain=null;
 const musicToggle=document.getElementById('musicToggle');
 function playTone(freq,start,duration,volume,type='sine'){
  const osc=audioCtx.createOscillator(),gain=audioCtx.createGain();
