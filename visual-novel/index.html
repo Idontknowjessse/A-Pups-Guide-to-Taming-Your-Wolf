@@ -51,15 +51,41 @@ input{padding:14px;border:1px solid var(--line);border-radius:12px;font:16px Ari
  button{padding:11px 15px}
 }
 @media(max-height:650px){.panel{max-height:48vh;padding:15px}.panel p{line-height:1.4;margin:5px 0}.art span{top:12%}}
+
+.art{background-size:cover;background-position:center center;transition:background-image .35s ease}
+.art.neighborhood{background-image:linear-gradient(180deg,#21172b20,#21172b38),url('assets/backgrounds/neighborhood.svg')}
+.art.park{background-image:linear-gradient(180deg,#21172b12,#21172b28),url('assets/backgrounds/park.svg')}
+.art.apartment{background-image:linear-gradient(180deg,#21172b18,#21172b35),url('assets/backgrounds/apartment.svg')}
+.art.cafe{background-image:linear-gradient(180deg,#1d142122,#24162144),url('assets/neighborhood-cafe.webp')}
+.art span{display:none}
+#chapter{display:none!important}
+.companion-panel{width:min(1120px,calc(100vw - 32px));max-height:calc(100dvh - 112px);bottom:54px;padding:clamp(14px,2vw,24px);overflow-y:auto}
+.companion-panel h2{margin-bottom:6px}
+.companion-panel p{margin:4px 0 12px}
+.companion-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.companion-grid .card{min-width:0;background:#fffaf9}
+.companion-grid .swatch{height:clamp(165px,24vh,220px);min-height:165px;display:flex;align-items:flex-end;justify-content:center;overflow:hidden;padding:5px 10px 0}
+.companion-grid .swatch img{width:100%;height:100%;max-width:100%;max-height:100%;object-fit:contain;object-position:center bottom;display:block}
+.companion-grid .cardtext{padding:9px 12px 11px}
+.companion-grid .cardtext b{color:#3d3341}
+.companion-grid .cardtext small{color:#746b77;line-height:1.35}
+@media(max-width:650px){
+ .companion-panel{width:calc(100vw - 16px);bottom:42px;max-height:calc(100dvh - 90px);padding:12px}
+ .companion-grid{gap:8px}
+ .companion-grid .swatch{height:clamp(135px,21vh,175px);min-height:135px}
+ .companion-grid .cardtext{padding:8px}
+ .companion-grid .cardtext small{font-size:10px}
+}
+
 </style></head>
-<body><main><header><b>A Pup's Guide · Visual Novel</b><span id="chapter">Opening Prologue</span><div class="row" style="gap:7px;flex-wrap:nowrap"><button id="musicToggle" class="music-toggle" type="button">♫ Music: Off</button><button id="fullscreenToggle" class="fullscreen-toggle" type="button" title="Enter fullscreen">⛶ Fullscreen</button></div></header><section id="screen"></section><footer><span>Opening prototype</span><span id="status">Title screen</span></footer></main>
+<body><main><header><b>A Pup's Guide · Visual Novel</b><div class="row" style="gap:7px;flex-wrap:nowrap"><button id="musicToggle" class="music-toggle" type="button">♫ Music: Off</button><button id="fullscreenToggle" class="fullscreen-toggle" type="button" title="Enter fullscreen">⛶ Fullscreen</button></div></header><section id="screen"></section><footer><span>Opening prototype</span><span id="status">Title screen</span></footer></main>
 <script>
-const el=document.getElementById('screen'),status=document.getElementById('status'),chapter=document.getElementById('chapter');
+const el=document.getElementById('screen'),status=document.getElementById('status');
 let name='';let route='';let i=0;
 const cast=[['Ren','Dog-human hybrid','Playful, fiery, and energetic.','ren','🐕'],['Yang','Wolf-human hybrid','Quiet, observant, and understated.','yang','🐺'],['Karasu','Raven-human hybrid','Flirtatious, charming, and playful.','karasu','🐦‍⬛'],['Mizuki','Crane-human hybrid','Composed, gentle, and attentive.','mizuki','🪽']];
-function art(s){return '<div class="art cafe"><span>'+s+'</span></div>'}
+function art(s){const scene=/park/i.test(s)?'park':/apartment/i.test(s)?'apartment':/café|cafe|companion|new beginning|player introduction/i.test(s)?'cafe':'neighborhood';return '<div class="art '+scene+'"></div>'}
 const spriteFiles={Ren:'assets/VN-Ren-Charactermodel.png',Yang:'assets/VN-Yang-Charactermodel.png',Karasu:'assets/VN-karasu-charactermodel.png',Mizuki:'assets/VN-Mizuki-Charactermodel.png'};
-function page(ch,place,kicker,body,btn,fn,speaker=null){chapter.textContent=ch;status.textContent=ch;const sprite=speaker&&spriteFiles[speaker]?'<img class="character-sprite" src="'+spriteFiles[speaker]+'" alt="'+speaker+'" draggable="false">':'';el.innerHTML=art(place)+sprite+'<div class="panel"><div class="kicker">'+kicker+'</div>'+body+(btn?'<div class="row" style="margin-top:18px"><button class="primary" id="next">'+btn+'</button></div>':'')+'</div>';if(btn)document.getElementById('next').onclick=fn}
+function page(ch,place,kicker,body,btn,fn,speaker=null){status.textContent=ch;const sprite=speaker&&spriteFiles[speaker]?'<img class="character-sprite" src="'+spriteFiles[speaker]+'" alt="'+speaker+'" draggable="false">':'';el.innerHTML=art(place)+sprite+'<div class="panel"><div class="kicker">'+kicker+'</div>'+body+(btn?'<div class="row" style="margin-top:18px"><button class="primary" id="next">'+btn+'</button></div>':'')+'</div>';if(btn)document.getElementById('next').onclick=fn}
 
 const fullscreenToggle=document.getElementById('fullscreenToggle');
 fullscreenToggle.addEventListener('click',async()=>{
@@ -70,34 +96,46 @@ fullscreenToggle.addEventListener('click',async()=>{
 });
 document.addEventListener('fullscreenchange',()=>{fullscreenToggle.textContent=document.fullscreenElement?'⛶ Exit Fullscreen':'⛶ Fullscreen'});
 
-let audioCtx=null,musicTimer=null,musicOn=false,musicStep=0,masterGain=null;
+let audioCtx=null,musicTimer=null,musicOn=false,musicStep=0,masterGain=null,noiseBuffer=null;
 const musicToggle=document.getElementById('musicToggle');
-function playTone(freq,start,duration,volume,type='sine'){
- const osc=audioCtx.createOscillator(),gain=audioCtx.createGain();
- osc.type=type;osc.frequency.setValueAtTime(freq,start);
- gain.gain.setValueAtTime(.0001,start);
- gain.gain.exponentialRampToValueAtTime(volume,start+.035);
- gain.gain.exponentialRampToValueAtTime(.0001,start+duration);
- osc.connect(gain);gain.connect(masterGain);osc.start(start);osc.stop(start+duration+.04);
+function pluck(freq,start,duration=.55,volume=.022){
+ const osc=audioCtx.createOscillator(),filter=audioCtx.createBiquadFilter(),gain=audioCtx.createGain();
+ osc.type='triangle';osc.frequency.setValueAtTime(freq,start);osc.frequency.exponentialRampToValueAtTime(freq*.992,start+duration);
+ filter.type='lowpass';filter.frequency.setValueAtTime(1900,start);filter.Q.value=.35;
+ gain.gain.setValueAtTime(.0001,start);gain.gain.exponentialRampToValueAtTime(volume,start+.018);gain.gain.exponentialRampToValueAtTime(.0001,start+duration);
+ osc.connect(filter);filter.connect(gain);gain.connect(masterGain);osc.start(start);osc.stop(start+duration+.03);
+ const overtone=audioCtx.createOscillator(),og=audioCtx.createGain();overtone.type='sine';overtone.frequency.value=freq*2;
+ og.gain.setValueAtTime(.0001,start);og.gain.exponentialRampToValueAtTime(volume*.13,start+.012);og.gain.exponentialRampToValueAtTime(.0001,start+.19);
+ overtone.connect(og);og.connect(masterGain);overtone.start(start);overtone.stop(start+.21);
+}
+function warmPad(freq,start,duration=2.2,volume=.008){
+ const osc=audioCtx.createOscillator(),gain=audioCtx.createGain(),filter=audioCtx.createBiquadFilter();
+ osc.type='sine';osc.frequency.value=freq;filter.type='lowpass';filter.frequency.value=850;
+ gain.gain.setValueAtTime(.0001,start);gain.gain.linearRampToValueAtTime(volume,start+.35);gain.gain.setTargetAtTime(volume*.72,start+.45,.5);gain.gain.setTargetAtTime(.0001,start+duration-.45,.35);
+ osc.connect(filter);filter.connect(gain);gain.connect(masterGain);osc.start(start);osc.stop(start+duration);
+}
+function softBrush(start){
+ if(!noiseBuffer){noiseBuffer=audioCtx.createBuffer(1,Math.floor(audioCtx.sampleRate*.12),audioCtx.sampleRate);const d=noiseBuffer.getChannelData(0);for(let j=0;j<d.length;j++)d[j]=(Math.random()*2-1)*Math.pow(1-j/d.length,2)}
+ const src=audioCtx.createBufferSource(),filter=audioCtx.createBiquadFilter(),gain=audioCtx.createGain();
+ src.buffer=noiseBuffer;filter.type='lowpass';filter.frequency.value=2200;
+ gain.gain.setValueAtTime(.0001,start);gain.gain.linearRampToValueAtTime(.005,start+.012);gain.gain.exponentialRampToValueAtTime(.0001,start+.12);
+ src.connect(filter);filter.connect(gain);gain.connect(masterGain);src.start(start);
 }
 function musicTick(){
  if(!audioCtx||!masterGain)return;
  const now=audioCtx.currentTime;
- const melody=[523.25,659.25,783.99,659.25,587.33,698.46,880,698.46,523.25,587.33,659.25,783.99,698.46,659.25,587.33,523.25];
- const chords=[[130.81,196,261.63,329.63],[110,164.81,220,261.63],[87.31,130.81,174.61,220],[98,146.83,196,246.94]];
- const beat=musicStep%16,bar=Math.floor(beat/4),chord=chords[bar];
- playTone(melody[beat],now,.34,.035,'triangle');
- if(beat%4===0){
-  chord.forEach((n,j)=>playTone(n,now+j*.045,1.65,.012,'triangle'));
-  playTone(chord[0]/2,now,1.05,.045,'sine');
- }
- if(beat%2===1)playTone(1046.5,now,.055,.006,'sine');
+ const melody=[392,440,523.25,587.33,523.25,440,392,329.63,349.23,392,494,523.25,494,440,392,349.23];
+ const chords=[[196,247,294],[220,262,330],[165,196,247],[174.61,220,261.63]];
+ const beat=musicStep%16,chord=chords[Math.floor(beat/4)];
+ pluck(melody[beat],now,.62,.021);
+ if(beat%4===0){chord.forEach((n,j)=>pluck(n,now+j*.085,.78,.010));warmPad(chord[0]/2,now,2.9,.007)}
+ if(beat%4===2)softBrush(now);
  musicStep++;
 }
 async function startMusic(){
  const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
- if(!audioCtx){audioCtx=new AC();masterGain=audioCtx.createGain();masterGain.gain.value=.55;masterGain.connect(audioCtx.destination)}
- await audioCtx.resume();if(musicOn)return;musicOn=true;musicTick();musicTimer=setInterval(musicTick,520);
+ if(!audioCtx){audioCtx=new AC();masterGain=audioCtx.createGain();masterGain.gain.value=.72;masterGain.connect(audioCtx.destination)}
+ await audioCtx.resume();if(musicOn)return;musicOn=true;musicTick();musicTimer=setInterval(musicTick,760);
  musicToggle.textContent='♫ Music: On';musicToggle.classList.add('on');
 }
 function stopMusic(){
@@ -105,8 +143,7 @@ function stopMusic(){
  if(masterGain)masterGain.gain.setTargetAtTime(.0001,audioCtx.currentTime,.08);
  musicToggle.textContent='♫ Music: Off';musicToggle.classList.remove('on');
 }
-musicToggle.addEventListener('click',()=>{if(musicOn)stopMusic();else{if(masterGain)masterGain.gain.setTargetAtTime(.55,audioCtx.currentTime,.12);startMusic()}});
-
+musicToggle.addEventListener('click',()=>{if(musicOn)stopMusic();else{if(masterGain)masterGain.gain.setTargetAtTime(.72,audioCtx.currentTime,.12);startMusic()}});
 function title(){page('Opening Prologue','A new beginning','A BL visual novel','<h1>A Pup\'s Guide<br>to Falling in Love</h1><p>A new neighborhood. Four unfamiliar faces. One very human newcomer.</p><p class="narr">Begin your story in a neighborhood where animal-human hybrids are part of everyday life.</p>','New Game',enterName)}
 function enterName(){startMusic();page('New Game','Player introduction','Before we begin','<h2>What should we call you?</h2><p>Your name will be used throughout the story.</p><input id="nm" maxlength="24" placeholder="Enter your name">','Continue',()=>{name=document.getElementById('nm').value.trim();if(!name){document.getElementById('nm').focus();return}shared()})}
 const intro=[
@@ -132,7 +169,7 @@ const intro=[
 function shared(){i=0;showIntro()}
 function showIntro(){if(i>=intro.length){response();return}let [place,line]=intro[i];const speaker=({10:'Ren',11:'Karasu',12:'Yang',13:'Karasu',14:'Ren',15:'Yang',16:'Mizuki',17:'Karasu'})[i]||null;page('Shared Prologue',place,'Narration','<p class="narr">'+line+'</p>',i===intro.length-1?'Respond':'Continue',()=>{i++;showIntro()},speaker)}
 function response(){page('Shared Prologue','Neighborhood café — Afternoon','Your first response','<h2>What will you say?</h2><div class="choices"><button data-v="joke">“At least I don’t have to worry about shedding everywhere.”</button><button data-v="confident">“It’s pretty nice. I wouldn’t trade it for anything.”</button><button data-v="awkward">“Is... that really something people ask?”</button><button data-v="tease">“You seem awfully interested in my tail situation.”</button></div>');el.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{let v=b.dataset.v;const firstSpeaker={joke:'Ren',confident:'Yang',awkward:'Mizuki',tease:'Karasu'}[v];page('Shared Prologue','Neighborhood café — Afternoon','A little laughter','<p class="narr">'+({joke:'Ren laughs. “Hah! I like this one.” Karasu grins. “Practical and charming. A dangerous combination.”',confident:'Yang gives a small nod. “Fair.” Mizuki smiles. “A good way to look at it.”',awkward:'Mizuki offers a reassuring smile. “It’s alright. We’re simply curious.”',tease:'Karasu laughs. “Guilty as charged.” Ren rolls his eyes. “You really walked into that one.”'}[v])+'</p><p>You explain that you are looking for your apartment and have been walking in circles. Four pairs of eyes turn toward you. It seems you have a few volunteers.</p>','Choose a companion',choose,firstSpeaker)})}
-function choose(){page('Choose your companion','Your first companion','Who will show you around?','<h2>Choose one of the four</h2><p>This determines your first companion and their unique neighborhood tour. It does not lock in a romance route.</p><div class="grid">'+cast.map(c=>'<button class="card" data-r="'+c[0]+'"><div class="swatch '+c[3]+'"><img src="'+spriteFiles[c[0]]+'" alt="'+c[0]+' character sprite"></div><div class="cardtext"><b>'+c[0]+'</b><small>'+c[1]+'<br>'+c[2]+'</small></div></button>').join('')+'</div>');el.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{route=b.dataset.r;i=0;showRoute()})}
+function choose(){page('Choose your companion','Your first companion','Who will show you around?','<h2>Choose one of the four</h2><p>This determines your first companion and their unique neighborhood tour. It does not lock in a romance route.</p><div class="grid companion-grid">'+cast.map(c=>'<button class="card" data-r="'+c[0]+'"><div class="swatch '+c[3]+'"><img src="'+spriteFiles[c[0]]+'" alt="'+c[0]+' character sprite"></div><div class="cardtext"><b>'+c[0]+'</b><small>'+c[1]+'<br>'+c[2]+'</small></div></button>').join('')+'</div>');el.querySelector('.panel').classList.add('companion-panel');el.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{route=b.dataset.r;i=0;showRoute()})}
 const tours={
 Ren:[['Neighborhood café — Afternoon','Ren stretches his arms before pushing himself away from the counter. “Alright, I’ll do it.”'],['Neighborhood café — Afternoon','Karasu teases him. Ren rolls his eyes. “Don’t make it weird.” Yang chuckles. “Good luck.” Ren turns to you. “Come on. I’ll show you around.”'],['Shopping street — Afternoon','Outside, Ren walks a few steps ahead, pointing out buildings. “That place over there is a bakery. Their strawberry pastries are pretty good.”'],['Shopping street — Afternoon','“You seem to know all the good food places,” you say. “Obviously. It’s important.” He gives you a grin.'],['Shopping street — Afternoon','He asks what made you move here. You explain that you wanted a change of scenery. “Huh. Fair enough. Must be pretty different from wherever you came from.”'],['Neighborhood park — Afternoon','Ren takes you through a small park. “The street over there leads to the park. It’s pretty nice in the evenings.”'],['Neighborhood park — Afternoon','You ask whether it is unusual for humans to live around here. “Not really. There are humans around. Just not many.”'],['Neighborhood park — Afternoon','“People are probably just curious. You’re new. Besides, it’s not like you’re doing anything weird.”'],['Apartment complex — Late afternoon','Ren stops in front of a familiar-looking apartment building. “There. That’s your place, right?” You check your phone. It is your address.'],['Apartment complex — Late afternoon','“I would’ve never found this place.” Ren grins. “Well, now you know.”'],['Apartment complex — Late afternoon','You thank him. “Don’t worry about it. It’d be pretty bad if our new neighbor got lost on their first day.” He raises a hand in farewell.']],
 Yang:[['Neighborhood café — Afternoon','Yang looks up. “I’ll go.” Ren blinks. “Huh? You?” “Yeah.” Yang gets up, slipping his hands into his pockets. “Come on.”'],['Shopping street — Afternoon','Outside, the afternoon sun shines over the neighborhood. Yang walks beside you at a relaxed pace. For a moment, neither of you says anything.'],['Shopping street — Afternoon','“Do you live around here?” “Nearby.” “Have you lived here long?” “A while.” He seems perfectly comfortable with the silence.'],['Shopping street — Afternoon','You ask if he is always this quiet. He glances at you. “Usually.” A small smile appears before he looks ahead again.'],['Neighborhood park — Afternoon','Yang takes you through a nearby park. A few hybrids relax on benches while others walk along the paths.'],['Neighborhood park — Afternoon','As you walk, Yang reaches into his pocket and pulls out a small cigarette box. He opens it, takes out a cigarette, and places it between his lips.'],['Neighborhood park — Afternoon','You glance over. Your expression shifts slightly. Your eyes linger on the cigarette before looking away.'],['Neighborhood park — Afternoon','Yang notices. Without saying a word, he pauses, takes the cigarette from his mouth, and slips it back into the box. He closes it and puts it away.'],['Neighborhood park — Afternoon','You glance back at him. ...Huh? You hadn’t said anything. You hadn’t even asked him to stop. Yet somehow, he seemed to notice. Yang continues walking, his expression as relaxed as before.'],['Neighborhood park — Afternoon','You comment that the neighborhood is lively. “Sometimes.” You ask if he comes here often. “When it’s quiet.”'],['Neighborhood park — Afternoon','You glance at the children playing nearby. “So... not right now?” Yang looks around. “Nope.” You laugh quietly.'],['Neighborhood park — Afternoon','You ask whether it is strange seeing a human around here. “A little.” He looks ahead. “Not bad, though. Just different.”'],['Convenience store — Late afternoon','Yang stops in front of a convenience store. “Want anything?” You decline. He disappears inside briefly and returns with a bottle of water.'],['Convenience store — Late afternoon','“Here.” You accept it. “You didn’t have to!” “You’ve been walking a while.” You thank him. “Mhm.”'],['Apartment complex — Late afternoon','Yang stops in front of an apartment building. “Here.” You check your phone. It is your place.'],['Apartment complex — Late afternoon','“I would’ve gotten lost without you.” “Probably.” “Hey!” Yang chuckles. “Kidding.”'],['Apartment complex — Late afternoon','You thank him for showing you around and for the water. “No problem.” He slips his hands into his pockets. “Get some rest.” He gives a small wave and heads off.']],
