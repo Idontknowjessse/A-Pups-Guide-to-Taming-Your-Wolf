@@ -142,44 +142,48 @@ document.addEventListener('fullscreenchange',()=>{fullscreenToggle.textContent=d
 
 let audioCtx=null,musicTimer=null,musicOn=false,musicStep=0,masterGain=null,noiseBuffer=null;
 const musicToggle=document.getElementById('musicToggle');
-function pluck(freq,start,duration=.55,volume=.022){
- const osc=audioCtx.createOscillator(),filter=audioCtx.createBiquadFilter(),gain=audioCtx.createGain();
- osc.type='triangle';osc.frequency.setValueAtTime(freq,start);osc.frequency.exponentialRampToValueAtTime(freq*.992,start+duration);
- filter.type='lowpass';filter.frequency.setValueAtTime(1900,start);filter.Q.value=.35;
- gain.gain.setValueAtTime(.0001,start);gain.gain.exponentialRampToValueAtTime(volume,start+.018);gain.gain.exponentialRampToValueAtTime(.0001,start+duration);
- osc.connect(filter);filter.connect(gain);gain.connect(masterGain);osc.start(start);osc.stop(start+duration+.03);
- const overtone=audioCtx.createOscillator(),og=audioCtx.createGain();overtone.type='sine';overtone.frequency.value=freq*2;
- og.gain.setValueAtTime(.0001,start);og.gain.exponentialRampToValueAtTime(volume*.13,start+.012);og.gain.exponentialRampToValueAtTime(.0001,start+.19);
- overtone.connect(og);og.connect(masterGain);overtone.start(start);overtone.stop(start+.21);
-}
-function warmPad(freq,start,duration=2.2,volume=.008){
+// Original upbeat anime-pop instrumental: bright synth lead, rhythmic bass and light drums.
+// This is a new composition and does not reproduce the melody of any existing song.
+function tone(freq,start,duration,volume,type='triangle',attack=.025){
  const osc=audioCtx.createOscillator(),gain=audioCtx.createGain(),filter=audioCtx.createBiquadFilter();
- osc.type='sine';osc.frequency.value=freq;filter.type='lowpass';filter.frequency.value=850;
- gain.gain.setValueAtTime(.0001,start);gain.gain.linearRampToValueAtTime(volume,start+.35);gain.gain.setTargetAtTime(volume*.72,start+.45,.5);gain.gain.setTargetAtTime(.0001,start+duration-.45,.35);
- osc.connect(filter);filter.connect(gain);gain.connect(masterGain);osc.start(start);osc.stop(start+duration);
+ osc.type=type;osc.frequency.setValueAtTime(freq,start);filter.type='lowpass';filter.frequency.value=type==='sawtooth'?2400:3200;
+ gain.gain.setValueAtTime(.0001,start);gain.gain.exponentialRampToValueAtTime(volume,start+attack);gain.gain.exponentialRampToValueAtTime(.0001,start+duration);
+ osc.connect(filter);filter.connect(gain);gain.connect(masterGain);osc.start(start);osc.stop(start+duration+.03);
 }
-function softBrush(start){
- if(!noiseBuffer){noiseBuffer=audioCtx.createBuffer(1,Math.floor(audioCtx.sampleRate*.12),audioCtx.sampleRate);const d=noiseBuffer.getChannelData(0);for(let j=0;j<d.length;j++)d[j]=(Math.random()*2-1)*Math.pow(1-j/d.length,2)}
+function kick(start){
+ const osc=audioCtx.createOscillator(),gain=audioCtx.createGain();
+ osc.type='sine';osc.frequency.setValueAtTime(125,start);osc.frequency.exponentialRampToValueAtTime(42,start+.16);
+ gain.gain.setValueAtTime(.0001,start);gain.gain.exponentialRampToValueAtTime(.12,start+.008);gain.gain.exponentialRampToValueAtTime(.0001,start+.2);
+ osc.connect(gain);gain.connect(masterGain);osc.start(start);osc.stop(start+.22);
+}
+function noiseHit(start,duration,volume,cutoff){
+ const buffer=audioCtx.createBuffer(1,Math.floor(audioCtx.sampleRate*duration),audioCtx.sampleRate),data=buffer.getChannelData(0);
+ for(let j=0;j<data.length;j++)data[j]=Math.random()*2-1;
  const src=audioCtx.createBufferSource(),filter=audioCtx.createBiquadFilter(),gain=audioCtx.createGain();
- src.buffer=noiseBuffer;filter.type='lowpass';filter.frequency.value=2200;
- gain.gain.setValueAtTime(.0001,start);gain.gain.linearRampToValueAtTime(.005,start+.012);gain.gain.exponentialRampToValueAtTime(.0001,start+.12);
+ src.buffer=buffer;filter.type='highpass';filter.frequency.value=cutoff;
+ gain.gain.setValueAtTime(volume,start);gain.gain.exponentialRampToValueAtTime(.0001,start+duration);
  src.connect(filter);filter.connect(gain);gain.connect(masterGain);src.start(start);
 }
 function musicTick(){
  if(!audioCtx||!masterGain)return;
- const now=audioCtx.currentTime;
- const melody=[392,440,523.25,587.33,523.25,440,392,329.63,349.23,392,494,523.25,494,440,392,349.23];
- const chords=[[196,247,294],[220,262,330],[165,196,247],[174.61,220,261.63]];
- const beat=musicStep%16,chord=chords[Math.floor(beat/4)];
- pluck(melody[beat],now,.62,.021);
- if(beat%4===0){chord.forEach((n,j)=>pluck(n,now+j*.085,.78,.010));warmPad(chord[0]/2,now,2.9,.007)}
- if(beat%4===2)softBrush(now);
+ const now=audioCtx.currentTime,step=musicStep%16;
+ // Fresh, uplifting melody in G major; distinct original phrase.
+ const lead=[392,493.88,587.33,659.25,587.33,493.88,440,392,440,587.33,659.25,783.99,659.25,587.33,493.88,440];
+ const bass=[98,98,130.81,130.81,73.42,73.42,87.31,87.31];
+ const chordNotes=[[196,246.94,293.66],[261.63,329.63,392],[146.83,196,246.94],[174.61,220,261.63]];
+ const chord=chordNotes[Math.floor(step/4)];
+ tone(lead[step],now,.34,.032,'sawtooth',.018);
+ if(step%2===0)tone(bass[step/2],now,.38,.052,'triangle',.01);
+ if(step%4===0)chord.forEach((n,j)=>tone(n,now+j*.012,.7,.009,'triangle',.04));
+ if(step%4===0||step%4===2)kick(now);
+ if(step%4===1||step%4===3)noiseHit(now,.11,.018,1600);
+ noiseHit(now,.035,.006,7200);
  musicStep++;
 }
 async function startMusic(){
  const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
- if(!audioCtx){audioCtx=new AC();masterGain=audioCtx.createGain();masterGain.gain.value=.72;masterGain.connect(audioCtx.destination)}
- await audioCtx.resume();if(musicOn)return;musicOn=true;musicTick();musicTimer=setInterval(musicTick,760);
+ if(!audioCtx){audioCtx=new AC();masterGain=audioCtx.createGain();masterGain.gain.value=.52;masterGain.connect(audioCtx.destination)}
+ await audioCtx.resume();if(musicOn)return;musicOn=true;musicTick();musicTimer=setInterval(musicTick,290);
  musicToggle.textContent='♫ Music: On';musicToggle.classList.add('on');
 }
 function stopMusic(){
@@ -187,7 +191,8 @@ function stopMusic(){
  if(masterGain)masterGain.gain.setTargetAtTime(.0001,audioCtx.currentTime,.08);
  musicToggle.textContent='♫ Music: Off';musicToggle.classList.remove('on');
 }
-musicToggle.addEventListener('click',()=>{if(musicOn)stopMusic();else{if(masterGain)masterGain.gain.setTargetAtTime(.72,audioCtx.currentTime,.12);startMusic()}});
+musicToggle.addEventListener('click',()=>{if(musicOn)stopMusic();else{if(masterGain)masterGain.gain.setTargetAtTime(.52,audioCtx.currentTime,.12);startMusic()}});
+
 function title(){page('Opening Prologue','A new beginning','A BL visual novel','<h1>A Pup\'s Guide<br>to Falling in Love</h1><p>A new neighborhood. Four unfamiliar faces. One very human newcomer.</p><p class="narr">Begin your story in a neighborhood where animal-human hybrids are part of everyday life.</p>','New Game',enterName)}
 function enterName(){startMusic();page('New Game','Player introduction','Before we begin','<h2>What should we call you?</h2><p>Your name will be used throughout the story.</p><input id="nm" maxlength="24" placeholder="Enter your name">','Continue',()=>{name=document.getElementById('nm').value.trim();if(!name){document.getElementById('nm').focus();return}shared()})}
 const intro=[
