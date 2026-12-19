@@ -65,7 +65,8 @@ fullscreenToggle.addEventListener('click',async()=>{
  }catch(e){fullscreenToggle.textContent='⛶ Fullscreen'}
 });
 document.addEventListener('fullscreenchange',()=>{fullscreenToggle.textContent=document.fullscreenElement?'⛶ Exit Fullscreen':'⛶ Fullscreen'});
-\nlet audioCtx=null,musicTimer=null,musicOn=false,musicStep=0,masterGain=null;
+
+let audioCtx=null,musicTimer=null,musicOn=false,musicStep=0,masterGain=null;
 const musicToggle=document.getElementById('musicToggle');
 function playTone(freq,start,duration,volume,type='sine'){
  const osc=audioCtx.createOscillator(),gain=audioCtx.createGain();
